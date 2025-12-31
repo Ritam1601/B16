@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Day I Met You</title>
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    font-family: 'Georgia', serif;
+}
+
+/* ===== Night Sky Canvas ===== */
+canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    opacity: 0;
+    transition: opacity 3s ease;
+}
+
+/* ===== Smoky Overlay ===== */
+#smoke {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(circle at 20% 30%, rgba(255,255,255,0.18), transparent 45%),
+      radial-gradient(circle at 80% 60%, rgba(255,255,255,0.15), transparent 50%),
+      radial-gradient(circle at 50% 50%, rgba(255,255,255,0.12), transparent 55%);
+    animation: drift 20s infinite alternate ease-in-out;
+    z-index: 5;
+    transition: opacity 3s ease;
+}
+
+@keyframes drift {
+    from { transform: translate(0,0); }
+    to { transform: translate(-6%, -6%); }
+}
+
+/* ===== Poem ===== */
+#poem {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 6vh 5vw;
+    gap: 0.6em;
+    z-index: 2;
+    transition: opacity 2s ease;
+}
+
+.poem-line {
+    color: #f2f2f2;
+    font-size: clamp(1.1rem, 3vw, 1.6rem);
+    line-height: 1.6;
+    max-width: 85vw;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 1.4s ease, transform 1.4s ease;
+}
+
+/* ===== Photo Reveal ===== */
+#photo {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 3;
+    opacity: 0;
+    transition: opacity 3s ease;
+}
+
+#photo img {
+    max-width: 85vw;
+    max-height: 80vh;
+    border-radius: 14px;
+    box-shadow: 0 0 45px rgba(255,255,255,0.35);
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="sky"></canvas>
+
+<div id="smoke"></div>
+
+<div id="poem"></div>
+
+<div id="photo">
+    <img src="her.jpg" alt="Her">
+</div>
+
+<audio id="bgMusic" src="music.mp3" loop></audio>
+
+<script>
+/* ===== Night Sky ===== */
+const canvas = document.getElementById("sky");
+const ctx = canvas.getContext("2d");
+let w, h, stars = [];
+
+function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+for (let i = 0; i < 200; i++) {
+    stars.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 1.5 + 0.5,
+        o: Math.random(),
+        d: Math.random() * 0.02
+    });
+}
+
+function drawStars() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "white";
+    stars.forEach(s => {
+        s.o += s.d;
+        if (s.o <= 0 || s.o >= 1) s.d *= -1;
+        ctx.globalAlpha = s.o;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    requestAnimationFrame(drawStars);
+}
+drawStars();
+
+/* ===== Interaction ===== */
+const poemLines = [
+    "I’ve never met you face to face,",
+    "Yet somehow, you are my calm.",
+    "When we don’t speak, the hours feel wrong,",
+    "Like silence missing its form.",
+    "",
+    "Across the miles, in words and calls,",
+    "You feel so close to me.",
+    "A year ago, a simple day",
+    "Became something I still carry.",
+    "",
+    "You are beautiful—quietly so,",
+    "In ways that don’t ask to be seen.",
+    "And I’m grateful for the day we met,",
+    "For the peace you place in between."
+];
+
+let step = 0;
+const smoke = document.getElementById("smoke");
+const poem = document.getElementById("poem");
+const photo = document.getElementById("photo");
+const music = document.getElementById("bgMusic");
+
+music.volume = 0.35;
+
+document.body.addEventListener("click", () => {
+
+    /* First tap: reveal night + start music */
+    if (step === 0) {
+        smoke.style.opacity = "0";
+        canvas.style.opacity = "1";
+        music.play().catch(() => {});
+        step++;
+        return;
+    }
+
+    /* Build poem line by line */
+    if (step <= poemLines.length) {
+        const line = document.createElement("div");
+        line.className = "poem-line";
+        line.textContent = poemLines[step - 1];
+        poem.appendChild(line);
+
+        requestAnimationFrame(() => {
+            line.style.opacity = "1";
+            line.style.transform = "translateY(0)";
+        });
+
+        step++;
+        return;
+    }
+
+    /* Final tap: photo reveal */
+    if (step === poemLines.length + 1) {
+        poem.style.opacity = "0";
+        photo.style.opacity = "1";
+        step++;
+    }
+});
+</script>
+
+</body>
+</html>
